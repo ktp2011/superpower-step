@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>超能力一步 · Superpower Step</title>
+<style>
+  :root {
+    --bg: #1a1440;
+    --panel: #2a1f5e;
+    --accent: #ffd166;
+    --hp: #ff6b6b;
+    --ok: #06d6a0;
+    --ice: #4cc9f0;
+    --fire: #ff6b35;
+    --bolt: #ffe66d;
+    --dash: #b8f2e6;
+    --shield: #c77dff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: radial-gradient(ellipse at top, #2d1b69, #0f0a24 70%);
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    color: #fff;
+    overflow: hidden;
+    user-select: none;
+  }
+  #wrap {
+    display: flex; flex-direction: column;
+    width: 100%; height: 100%;
+    max-width: 1100px; margin: 0 auto;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 10px 14px 6px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 1.25rem; letter-spacing: 1px;
+    color: var(--accent);
+    text-shadow: 0 2px 0 #7a4f00;
+  }
+  .hud {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  }
+  .pill {
+    background: var(--panel);
+    border: 2px solid #5a4a9a;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.9rem;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .pill strong { color: var(--accent); }
+  .bar {
+    width: 110px; height: 12px; background: #3a2a6a;
+    border-radius: 6px; overflow: hidden; border: 1px solid #6a5aaa;
+  }
+  .bar > i {
+    display: block; height: 100%; width: 100%;
+    background: linear-gradient(90deg, #ff6b6b, #ffd166);
+    transform-origin: left center;
+    transition: transform 0.15s;
+  }
+  #stage-box {
+    position: relative;
+    flex: 1; min-height: 0;
+    margin: 0 10px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 3px solid #6c5ce7;
+    box-shadow: 0 0 0 4px #2d1b69, 0 12px 40px rgba(0,0,0,.45);
+  }
+  canvas { display: block; width: 100%; height: 100%; background: #1e3a2f; cursor: crosshair; }
+  #powers {
+    display: flex; gap: 8px; padding: 8px 12px 4px;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .slot {
+    width: 72px; min-height: 78px;
+    background: var(--panel);
+    border: 3px solid #5a4a9a;
+    border-radius: 14px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 2px; cursor: pointer;
+    transition: transform .1s, border-color .1s, box-shadow .1s;
+    position: relative;
+  }
+  .slot:hover, .slot:focus { outline: none; transform: translateY(-2px); border-color: var(--accent); }
+  .slot.active { box-shadow: 0 0 0 3px var(--accent); border-color: var(--accent); }
+  .slot.empty { opacity: .45; cursor: default; }
+  .slot .key {
+    position: absolute; top: 4px; left: 6px;
+    font-size: 0.7rem; color: #cbb8ff; font-weight: 700;
+  }
+  .slot .icon { font-size: 1.6rem; line-height: 1; }
+  .slot .name { font-size: 0.72rem; color: #ffe8a3; text-align: center; padding: 0 4px; }
+  footer {
+    padding: 4px 14px 10px;
+    font-size: 0.8rem; color: #cbb8ff;
+    text-align: center;
+  }
+  #overlay {
+    position: absolute; inset: 0;
+    background: rgba(10, 6, 30, .78);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 5;
+  }
+  #overlay.hidden { display: none; }
+  .card {
+    background: linear-gradient(160deg, #3d2a8a, #1f1448);
+    border: 3px solid var(--accent);
+    border-radius: 20px;
+    padding: 28px 32px;
+    max-width: 440px; width: 90%;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .card h2 { font-size: 1.6rem; color: var(--accent); margin-bottom: 10px; }
+  .card p { line-height: 1.55; margin-bottom: 10px; color: #efe8ff; }
+  .card ul { text-align: left; margin: 10px auto 16px; max-width: 340px; color: #e8deff; line-height: 1.6; }
+  .btn {
+    appearance: none; border: none; cursor: pointer;
+    background: linear-gradient(180deg, #ffd166, #f4a261);
+    color: #3a2200; font-weight: 800; font-size: 1.05rem;
+    padding: 12px 28px; border-radius: 999px;
+    box-shadow: 0 4px 0 #b86e00;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b86e00; }
+  .toast {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,.65); border: 2px solid var(--accent);
+    padding: 8px 16px; border-radius: 999px; font-weight: 700;
+    pointer-events: none; opacity: 0; transition: opacity .2s;
+    z-index: 4; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  /* —— Touch / mobile —— */
+  #touch-ui {
+    display: none;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+  #touch-ui .pad, #touch-ui .quick-cast {
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .pad {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    width: 148px;
+    height: 148px;
+    opacity: 0.78;
+  }
+  .pad-btn {
+    position: absolute;
+    width: 48px;
+    height: 48px;
+    border: 2px solid rgba(255,209,102,.85);
+    background: rgba(42, 31, 94, 0.72);
+    color: #ffe8a3;
+    border-radius: 14px;
+    font-size: 1.35rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,.35);
+  }
+  .pad-btn:active, .pad-btn.held {
+    background: rgba(255, 209, 102, 0.55);
+    color: #3a2200;
+    transform: scale(0.96);
+  }
+  .pad-btn.up { left: 50px; top: 0; }
+  .pad-btn.down { left: 50px; bottom: 0; }
+  .pad-btn.left { left: 0; top: 50px; }
+  .pad-btn.right { right: 0; top: 50px; }
+  .quick-cast {
+    position: absolute;
+    right: 12px;
+    bottom: 14px;
+    min-width: 76px;
+    height: 76px;
+    padding: 8px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,209,102,.9);
+    background: rgba(42, 31, 94, 0.75);
+    color: #ffd166;
+    font-weight: 800;
+    font-size: 0.85rem;
+    line-height: 1.15;
+    text-align: center;
+    box-shadow: 0 6px 16px rgba(0,0,0,.4);
+    opacity: 0.85;
+  }
+  .quick-cast:active, .quick-cast.held {
+    background: rgba(255, 209, 102, 0.6);
+    color: #3a2200;
+    transform: scale(0.95);
+  }
+  canvas { touch-action: none; }
+  #powers { touch-action: manipulation; }
+  .slot { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+  @media (hover: none), (pointer: coarse), (max-width: 820px) {
+    #touch-ui { display: block; }
+    header {
+      padding: 6px 10px 4px;
+      gap: 6px;
+    }
+    h1 { font-size: 1.05rem; }
+    .hud { gap: 6px; width: 100%; }
+    .pill {
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      gap: 4px;
+    }
+    .bar { width: 72px; height: 10px; }
+    #stage-box { margin: 0 6px; border-width: 2px; border-radius: 12px; }
+    #powers {
+      gap: 6px;
+      padding: 6px 8px 2px;
+      justify-content: space-between;
+    }
+    .slot {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+      min-height: 70px;
+      border-width: 2px;
+      border-radius: 12px;
+      padding: 4px 2px;
+    }
+    .slot .icon { font-size: 1.45rem; }
+    .slot .name { font-size: 0.65rem; }
+    .slot .key { font-size: 0.65rem; }
+    footer { font-size: 0.7rem; padding: 2px 10px 8px; }
+    .card { padding: 18px 16px; border-radius: 16px; }
+    .card h2 { font-size: 1.3rem; }
+    .card p, .card ul { font-size: 0.9rem; }
+    .toast { font-size: 0.85rem; max-width: 92%; white-space: normal; text-align: center; }
+  }
+  @media (max-width: 420px) {
+    .pad { width: 136px; height: 136px; left: 6px; bottom: 6px; opacity: 0.82; }
+    .pad-btn { width: 44px; height: 44px; font-size: 1.2rem; border-radius: 12px; }
+    .pad-btn.up, .pad-btn.down { left: 46px; }
+    .pad-btn.left, .pad-btn.right { top: 46px; }
+    .quick-cast { min-width: 68px; height: 68px; right: 8px; bottom: 10px; font-size: 0.78rem; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>⚡ 超能力一步</h1>
+    <div class="hud">
+      <div class="pill">❤️ 生命 <div class="bar"><i id="hpBar"></i></div> <strong id="hpText">5</strong></div>
+      <div class="pill">👾 剩余怪物 <strong id="mobText">0</strong></div>
+      <div class="pill">🧟 僵尸 <strong id="zombieText">0</strong></div>
+      <div class="pill">⏳ 能力刷新 <strong id="timerText">60</strong>s</div>
+      <div class="pill">👣 步数 <strong id="stepText">0</strong></div>
+      <div class="pill">🔪 飞刀 <strong id="knifeText">0</strong></div>
+    </div>
+  </header>
+  <div id="stage-box">
+    <canvas id="game" width="960" height="540"></canvas>
+    <div class="toast" id="toast"></div>
+
+    <div id="touch-ui" aria-hidden="true">
+      <div class="pad" id="dpad">
+        <button type="button" class="pad-btn up" data-dir="up" aria-label="上">▲</button>
+        <button type="button" class="pad-btn left" data-dir="left" aria-label="左">◀</button>
+        <button type="button" class="pad-btn right" data-dir="right" aria-label="右">▶</button>
+        <button type="button" class="pad-btn down" data-dir="down" aria-label="下">▼</button>
+      </div>
+      <button type="button" class="quick-cast" id="quickCast" aria-label="释放能力">⚡<br>释放</button>
+    </div>
+    <div id="overlay">
+      <div class="card" id="startCard">
+        <h2>超能力一步</h2>
+        <p>地图无限延伸！走路会多出环绕飞刀；打败怪物可掉落超能力。能力每分钟刷新。打倒约 1000 只怪物（含大魔王）和 10000 只僵尸才算胜利！</p>
+        <ul>
+          <li>手机：左下虚拟方向键或滑动屏幕移动（每步多五把飞刀，满一圈再绕外圈，最多 1000）</li>
+          <li>点击下方能力格，或点右下「释放」发动超能力</li>
+          <li>电脑：方向键 / WASD 移动；1–5 / 空格释放</li>
+          <li>僵尸和怪物碰到都会扣血，生命归零就失败</li>
+        </ul>
+        <button class="btn" id="startBtn">开始冒险！</button>
+      </div>
+    </div>
+  </div>
+  <div id="powers"></div>
+  <footer>提示：走路增加环绕飞刀 · 打败怪物/僵尸 · 打倒全部才算赢 · 地图可无限探索</footer>
+</div>
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const overlay = document.getElementById('overlay');
+  const toastEl = document.getElementById('toast');
+  const powersEl = document.getElementById('powers');
+  const hpBar = document.getElementById('hpBar');
+  const hpText = document.getElementById('hpText');
+  const mobText = document.getElementById('mobText');
+  const zombieText = document.getElementById('zombieText');
+  const timerText = document.getElementById('timerText');
+  const stepText = document.getElementById('stepText');
+  const knifeText = document.getElementById('knifeText');
+
+  // World — infinite procedural field (no hard border)
+  const TILE = 40;
+  const MAX_SLOTS = 5;
+  const REFRESH_SEC = 60;
+  const PLAYER_MAX_HP = 5;
+  const STEP = 32;
+  // World→screen zoom so sprites read clearly on large CSS canvases
+  const VIEW_SCALE = 1.55;
+  const SPAWN_RING_MIN = 200;
+  const SPAWN_RING_MAX = 2400;
+  const BOSS_SPAWN_DIST = 520;
+  const ZOMBIE_COUNT = 10000;
+  // Wide multi-wave rings so 10k zombies are not stacked
+  const ZOMBIE_RING_MIN = 520;
+  const ZOMBIE_RING_MAX = 5200;
+  const ZOMBIE_WAVES = 8;
+  const MINIMAP_RANGE = 900;
+  const MAX_KNIVES = 1000;
+  const KNIVES_PER_RING = 16; // fill one ring, then next outer ring, etc.
+  const KNIFE_ORBIT_R = 52;   // innermost ring radius
+  const KNIFE_RING_GAP = 34;  // extra radius per outer ring
+  const KNIFE_HIT_R = 14;
+  const KNIFE_DMG = 1;
+  const DROP_POWER_CHANCE = 0.72;
+  // Perf for ~11k entities: only AI/draw near camera/player
+  const AI_RANGE = 1500;
+  const AI_RANGE2 = AI_RANGE * AI_RANGE;
+  const DRAW_RANGE = 1750;
+  const DRAW_RANGE2 = DRAW_RANGE * DRAW_RANGE;
+  const KNIFE_CHECK_R = 320; // max orbit ~256 + margin
+  const KNIFE_CHECK_R2 = KNIFE_CHECK_R * KNIFE_CHECK_R;
+  const NEAR_POWER_R = 220;
+
+  const POWERS = [
+    { id: 'bolt', name: '闪电', icon: '⚡', color: '#ffe66d', tip: '电击附近怪物' },
+    { id: 'ice', name: '冰冻', icon: '❄️', color: '#4cc9f0', tip: '冰冻周围怪物' },
+    { id: 'fire', name: '火球', icon: '🔥', color: '#ff6b35', tip: '朝前方发射火球' },
+    { id: 'dash', name: '冲撞', icon: '💨', color: '#b8f2e6', tip: '加速冲撞伤害' },
+    { id: 'shield', name: '护盾', icon: '🛡️', color: '#c77dff', tip: '护盾反击' },
+  ];
+
+  let state = 'title'; // title | play | win | lose
+  let player = null;
+  let monsters = [];
+  let projectiles = [];
+  let particles = [];
+  let effects = [];
+  let keys = Object.create(null);
+  let touchMove = { x: 0, y: 0 }; // virtual D-pad / held dirs
+  let swipeStart = null;
+
+  let camera = { x: 0, y: 0 };
+  let slots = []; // power ids or null
+  let rafStarted = false;
+  let stepCount = 0;
+  let refreshLeft = REFRESH_SEC;
+  let lastTs = 0;
+  let invuln = 0;
+  let facing = { x: 1, y: 0 };
+  let toastTimer = 0;
+  let moveCooldown = 0;
+  let moveHeldAccum = 0;
+  let animT = 0;
+  let knives = []; // orbiting blades; +5 per step (capped)
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function irnd(a, b) { return (a + Math.floor(Math.random() * (b - a + 1))); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function dist(a, b) {
+    const dx = a.x - b.x, dy = a.y - b.y;
+    return Math.hypot(dx, dy);
+  }
+  function dist2(a, b) {
+    const dx = a.x - b.x, dy = a.y - b.y;
+    return dx * dx + dy * dy;
+  }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function hash2(ix, iy) {
+    let n = Math.imul(ix | 0, 374761393) + Math.imul(iy | 0, 668265263);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function showToast(msg, ms = 1200) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    toastTimer = ms / 1000;
+  }
+
+  function makeGrass() {
+    // Infinite map: decoration is hashed per tile while drawing.
+  }
+
+  function knifeRingIndex(i) {
+    return Math.floor(i / KNIVES_PER_RING);
+  }
+
+  function knifeOrbitRadius(ring) {
+    return KNIFE_ORBIT_R + ring * KNIFE_RING_GAP;
+  }
+
+  function redistributeKnives() {
+    const n = knives.length;
+    const base = animT * 2.2;
+    for (let i = 0; i < n; i++) {
+      const ring = knifeRingIndex(i);
+      const start = ring * KNIVES_PER_RING;
+      const countInRing = Math.min(KNIVES_PER_RING, n - start);
+      const idxInRing = i - start;
+      knives[i].ring = ring;
+      // even spacing within this ring only; stagger rings slightly
+      knives[i].ang = (Math.PI * 2 * idxInRing) / countInRing + base + ring * 0.35;
+    }
+  }
+
+  function addKnife(announce) {
+    if (knives.length >= MAX_KNIVES) {
+      if (announce) showToast('飞刀已满（1000）！', 700);
+      return false;
+    }
+    knives.push({ ang: 0, cool: 0, ring: 0 });
+    redistributeKnives();
+    if (announce) {
+      const ring = knives[knives.length - 1].ring + 1;
+      showToast(`🔪 飞刀 ${knives.length}/${MAX_KNIVES} · 第${ring}圈`, 700);
+    }
+    return true;
+  }
+
+  function knifePos(k) {
+    const ring = (k.ring != null) ? k.ring : 0;
+    const r = knifeOrbitRadius(ring);
+    return {
+      x: player.x + Math.cos(k.ang) * r,
+      y: player.y + Math.sin(k.ang) * r,
+    };
+  }
+
+  function spawnMonsters() {
+    monsters = [];
+    const types = [
+      { kind: 'slime', name: '史莱姆', hp: 3, speed: 55, r: 22, color: '#7bed9f', dmg: 1 },
+      { kind: 'bat', name: '蝙蝠', hp: 2, speed: 90, r: 18, color: '#a29bfe', dmg: 1 },
+      { kind: 'golem', name: '石头怪', hp: 6, speed: 35, r: 28, color: '#b2bec3', dmg: 1 },
+      { kind: 'firebug', name: '火虫', hp: 3, speed: 70, r: 20, color: '#ff7675', dmg: 1 },
+    ];
+    const ox = player ? player.x : 0;
+    const oy = player ? player.y : 0;
+    // ~1000 total: 999 regular + 1 大魔王, ring-spawned around player on infinite map
+    const REGULAR_COUNT = 999;
+    for (let i = 0; i < REGULAR_COUNT; i++) {
+      const t = pick(types);
+      const ang = (Math.PI * 2 * i) / REGULAR_COUNT + rnd(-0.18, 0.18);
+      const rad = rnd(SPAWN_RING_MIN, SPAWN_RING_MAX);
+      const x = ox + Math.cos(ang) * rad;
+      const y = oy + Math.sin(ang) * rad;
+      monsters.push({
+        ...t, x, y, maxHp: t.hp, vx: 0, vy: 0,
+        frozen: 0, flash: 0, wobble: Math.random() * Math.PI * 2,
+        alive: true, isBoss: false, isZombie: false,
+      });
+    }
+    const bang = rnd(0, Math.PI * 2);
+    monsters.push({
+      kind: 'boss', name: '大魔王', hp: 28, maxHp: 28, speed: 48, r: 42,
+      color: '#e17055', dmg: 1,
+      x: ox + Math.cos(bang) * BOSS_SPAWN_DIST,
+      y: oy + Math.sin(bang) * BOSS_SPAWN_DIST,
+      vx: 0, vy: 0, frozen: 0, flash: 0, wobble: 0,
+      alive: true, isBoss: true, isZombie: false,
+    });
+    // 10,000 zombies in wide multi-wave rings (not stacked)
+    const perWave = Math.floor(ZOMBIE_COUNT / ZOMBIE_WAVES);
+    let spawned = 0;
+    for (let w = 0; w < ZOMBIE_WAVES; w++) {
+      const count = (w === ZOMBIE_WAVES - 1) ? (ZOMBIE_COUNT - spawned) : perWave;
+      const t0 = w / ZOMBIE_WAVES;
+      const t1 = (w + 1) / ZOMBIE_WAVES;
+      const rMin = ZOMBIE_RING_MIN + (ZOMBIE_RING_MAX - ZOMBIE_RING_MIN) * t0;
+      const rMax = ZOMBIE_RING_MIN + (ZOMBIE_RING_MAX - ZOMBIE_RING_MIN) * t1;
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + rnd(-0.12, 0.12) + w * 0.17;
+        const rad = rnd(rMin, rMax);
+        const x = ox + Math.cos(ang) * rad;
+        const y = oy + Math.sin(ang) * rad;
+        // green/gray undead; slower than bats (90)
+        const gray = Math.random() < 0.45;
+        monsters.push({
+          kind: 'zombie', name: '僵尸', hp: 2, maxHp: 2,
+          speed: gray ? 28 : 36, r: 20,
+          color: gray ? '#8d9b8c' : '#6ab04c',
+          dmg: 1,
+          x, y, vx: 0, vy: 0,
+          frozen: 0, flash: 0, wobble: Math.random() * Math.PI * 2,
+          alive: true, isBoss: false, isZombie: true,
+        });
+      }
+      spawned += count;
+    }
+  }
+
+  function grantPower(announce = true) {
+    const p = pick(POWERS);
+    let idx = slots.findIndex(s => s === null);
+    if (idx === -1) {
+      // replace oldest (shift left, push new) — coherent stacking UX
+      slots.shift();
+      slots.push(p.id);
+      idx = slots.length - 1;
+    } else {
+      slots[idx] = p.id;
+    }
+    renderSlots();
+    if (announce) showToast(`获得超能力：${p.icon} ${p.name}！`);
+    return p;
+  }
+
+  function maybeDropPower(m) {
+    // Boss always; zombies rarely (2%); normal monsters often
+    let chance;
+    if (m.isBoss) chance = 1;
+    else if (m.isZombie) chance = 0.02;
+    else chance = DROP_POWER_CHANCE;
+    if (Math.random() > chance) return;
+    const p = grantPower(true);
+    if (p) {
+      for (let i = 0; i < 8; i++) {
+        particles.push({
+          x: m.x, y: m.y, vx: rnd(-60, 60), vy: rnd(-90, -20),
+          life: 0.55, max: 0.55, color: p.color, size: 5,
+        });
+      }
+    }
+  }
+
+  function refreshPowers() {
+    slots = Array(MAX_SLOTS).fill(null);
+    // give two starter powers after refresh so player isn't empty-handed
+    grantPower(false);
+    grantPower(false);
+    renderSlots();
+    showToast('⏳ 超能力已刷新！');
+    refreshLeft = REFRESH_SEC;
+  }
+
+  function powerById(id) {
+    return POWERS.find(p => p.id === id);
+  }
+
+  function renderSlots() {
+    powersEl.innerHTML = '';
+    for (let i = 0; i < MAX_SLOTS; i++) {
+      const id = slots[i];
+      const div = document.createElement('button');
+      div.type = 'button';
+      div.className = 'slot' + (id ? '' : ' empty');
+      div.dataset.idx = String(i);
+      const key = document.createElement('span');
+      key.className = 'key';
+      key.textContent = String(i + 1);
+      div.appendChild(key);
+      if (id) {
+        const p = powerById(id);
+        div.style.borderColor = p.color;
+        const icon = document.createElement('span');
+        icon.className = 'icon';
+        icon.textContent = p.icon;
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = p.name;
+        div.appendChild(icon);
+        div.appendChild(name);
+        div.title = p.tip;
+        const fire = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          useSlot(i);
+        };
+        div.addEventListener('pointerup', fire);
+        div.addEventListener('click', (ev) => { ev.preventDefault(); });
+      } else {
+        const icon = document.createElement('span');
+        icon.className = 'icon';
+        icon.textContent = '·';
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = '空';
+        div.appendChild(icon);
+        div.appendChild(name);
+      }
+      powersEl.appendChild(div);
+    }
+  }
+
+  function resetGame() {
+    player = {
+      x: 0, y: 0,
+      r: 26, hp: PLAYER_MAX_HP,
+      shield: 0, dash: 0, dashDir: { x: 1, y: 0 },
+      hurtFlash: 0,
+    };
+    slots = Array(MAX_SLOTS).fill(null);
+    projectiles = [];
+    particles = [];
+    effects = [];
+    knives = [];
+    stepCount = 0;
+    refreshLeft = REFRESH_SEC;
+    invuln = 0;
+    facing = { x: 1, y: 0 };
+    moveCooldown = 0;
+    moveHeldAccum = 0;
+    makeGrass();
+    spawnMonsters();
+    // Starter powers (not from walking)
+    grantPower(false);
+    grantPower(false);
+    grantPower(false);
+    addKnife(false);
+    renderSlots();
+    updateHud();
+    state = 'play';
+    overlay.classList.add('hidden');
+  }
+
+  function countAlive() {
+    let mobs = 0, zoms = 0;
+    for (let i = 0; i < monsters.length; i++) {
+      const m = monsters[i];
+      if (!m.alive) continue;
+      if (m.isZombie) zoms++;
+      else mobs++;
+    }
+    return { mobs, zoms, total: mobs + zoms };
+  }
+
+  function updateHud() {
+    const ratio = player.hp / PLAYER_MAX_HP;
+    hpBar.style.transform = `scaleX(${clamp(ratio, 0, 1)})`;
+    hpText.textContent = String(Math.max(0, player.hp));
+    const { mobs, zoms } = countAlive();
+    mobText.textContent = String(mobs);
+    if (zombieText) zombieText.textContent = String(zoms);
+    timerText.textContent = String(Math.ceil(refreshLeft));
+    stepText.textContent = String(stepCount);
+    if (knifeText) knifeText.textContent = `${knives.length}/${MAX_KNIVES}`;
+  }
+
+  function tryStep(dx, dy) {
+    if (state !== 'play') return;
+    if (player.dash > 0) return;
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len; dy /= len;
+    facing = { x: dx, y: dy };
+    // Infinite map: no world border
+    player.x += dx * STEP;
+    player.y += dy * STEP;
+    stepCount++;
+    // Walking grows orbiting knives: +5 per step (no longer grants powers)
+    addKnife(true);
+    for (let ki = 1; ki < 5; ki++) addKnife(false);
+    for (let i = 0; i < 4; i++) {
+      particles.push({
+        x: player.x, y: player.y + 10,
+        vx: rnd(-40, 40), vy: rnd(-20, 10),
+        life: 0.35, max: 0.35, color: '#ffeaa7', size: 3,
+      });
+    }
+    updateHud();
+  }
+
+  function useSlot(idx) {
+    if (state !== 'play') return;
+    const id = slots[idx];
+    if (!id) return;
+    slots[idx] = null;
+    // compact? keep positions so number keys stay stable — leave hole
+    renderSlots();
+    castPower(id);
+  }
+
+  function useFirst() {
+    const idx = slots.findIndex(s => s !== null);
+    if (idx >= 0) useSlot(idx);
+  }
+
+  function castPower(id) {
+    const p = powerById(id);
+    showToast(`${p.icon} 释放 ${p.name}！`, 800);
+    if (id === 'bolt') {
+      // AOE lightning around player
+      effects.push({ type: 'ring', x: player.x, y: player.y, r: 10, maxR: 170, life: 0.45, color: '#ffe66d' });
+      for (let i = 0; i < monsters.length; i++) {
+        const m = monsters[i];
+        if (!m.alive) continue;
+        if (dist2(m, player) < 180 * 180) {
+          damageMonster(m, 2);
+          spawnBoltLine(player.x, player.y, m.x, m.y);
+        }
+      }
+    } else if (id === 'ice') {
+      effects.push({ type: 'ring', x: player.x, y: player.y, r: 10, maxR: 190, life: 0.5, color: '#4cc9f0' });
+      for (let i = 0; i < monsters.length; i++) {
+        const m = monsters[i];
+        if (!m.alive) continue;
+        if (dist2(m, player) < 200 * 200) {
+          m.frozen = Math.max(m.frozen, 2.8);
+          damageMonster(m, 1);
+          particles.push({
+            x: m.x, y: m.y, vx: rnd(-20, 20), vy: rnd(-40, -10),
+            life: 0.6, max: 0.6, color: '#a0e9ff', size: 5,
+          });
+        }
+      }
+    } else if (id === 'fire') {
+      const spd = 420;
+      projectiles.push({
+        x: player.x, y: player.y,
+        vx: facing.x * spd, vy: facing.y * spd,
+        r: 10, life: 1.2, dmg: 3, color: '#ff6b35', kind: 'fire',
+      });
+      // secondary slight spread
+      const ang = Math.atan2(facing.y, facing.x);
+      for (const off of [-0.25, 0.25]) {
+        projectiles.push({
+          x: player.x, y: player.y,
+          vx: Math.cos(ang + off) * spd * 0.85,
+          vy: Math.sin(ang + off) * spd * 0.85,
+          r: 7, life: 0.9, dmg: 2, color: '#ffa94d', kind: 'fire',
+        });
+      }
+    } else if (id === 'dash') {
+      player.dash = 0.28;
+      player.dashDir = { ...facing };
+      effects.push({ type: 'ring', x: player.x, y: player.y, r: 8, maxR: 50, life: 0.25, color: '#b8f2e6' });
+    } else if (id === 'shield') {
+      player.shield = Math.max(player.shield, 3.5);
+      effects.push({ type: 'ring', x: player.x, y: player.y, r: 20, maxR: 40, life: 0.4, color: '#c77dff' });
+    }
+  }
+
+  function spawnBoltLine(x1, y1, x2, y2) {
+    effects.push({ type: 'bolt', x1, y1, x2, y2, life: 0.25 });
+  }
+
+  function damageMonster(m, dmg) {
+    if (!m.alive) return;
+    m.hp -= dmg;
+    m.flash = 0.2;
+    for (let i = 0; i < 6; i++) {
+      particles.push({
+        x: m.x, y: m.y, vx: rnd(-80, 80), vy: rnd(-80, 80),
+        life: 0.4, max: 0.4, color: m.color, size: 4,
+      });
+    }
+    if (m.hp <= 0) {
+      m.alive = false;
+      if (!m.isZombie || m.isBoss) showToast(`打败了 ${m.name}！`);
+      const burst = m.isZombie ? 6 : 16;
+      for (let i = 0; i < burst; i++) {
+        particles.push({
+          x: m.x, y: m.y, vx: rnd(-120, 120), vy: rnd(-120, 120),
+          life: 0.7, max: 0.7, color: m.isBoss ? '#fdcb6e' : m.color, size: m.isBoss ? 7 : (m.isZombie ? 3 : 4),
+        });
+      }
+      maybeDropPower(m);
+      checkWin();
+    }
+    updateHud();
+  }
+
+  function hurtPlayer(dmg) {
+    if (invuln > 0 || player.dash > 0) return;
+    if (player.shield > 0) {
+      // counter: damage nearby monsters, consume a bit of shield time
+      player.shield = Math.max(0, player.shield - 0.8);
+      showToast('🛡️ 护盾反击！');
+      effects.push({ type: 'ring', x: player.x, y: player.y, r: 15, maxR: 90, life: 0.3, color: '#c77dff' });
+      for (let i = 0; i < monsters.length; i++) {
+        const m = monsters[i];
+        if (!m.alive) continue;
+        const dx = m.x - player.x, dy = m.y - player.y;
+        if (dx * dx + dy * dy < 100 * 100) damageMonster(m, 2);
+      }
+      invuln = 0.4;
+      return;
+    }
+    player.hp -= dmg;
+    player.hurtFlash = 0.35;
+    invuln = 1.0;
+    showToast('哎呀！被碰到了！');
+    updateHud();
+    if (player.hp <= 0) {
+      player.hp = 0;
+      endGame(false);
+    }
+  }
+
+  function checkWin() {
+    if (monsters.every(m => !m.alive)) endGame(true);
+  }
+
+  function endGame(win) {
+    state = win ? 'win' : 'lose';
+    overlay.classList.remove('hidden');
+    const card = document.getElementById('startCard');
+    card.innerHTML = win
+      ? `<h2>🎉 胜利啦！</h2>
+         <p>你打败了全部怪物和僵尸！一共走了 <strong>${stepCount}</strong> 步，飞刀最多到 <strong>${knives.length}</strong> 把。</p>
+         <button class="btn" id="startBtn">再玩一次</button>`
+      : `<h2>😢 被抓住了</h2>
+         <p>生命值耗尽了。下次记得用护盾、冰冻和飞刀保护自己！</p>
+         <button class="btn" id="startBtn">再试一次</button>`;
+    document.getElementById('startBtn').addEventListener('click', resetGame);
+  }
+
+  // —— Touch controls: virtual D-pad, quick cast, swipe ——
+  const DIR_VEC = {
+    up: { x: 0, y: -1 },
+    down: { x: 0, y: 1 },
+    left: { x: -1, y: 0 },
+    right: { x: 1, y: 0 },
+  };
+  const heldDirs = new Set();
+
+  function syncTouchMoveFromPad() {
+    let x = 0, y = 0;
+    for (const d of heldDirs) {
+      const v = DIR_VEC[d];
+      if (v) { x += v.x; y += v.y; }
+    }
+    touchMove.x = x;
+    touchMove.y = y;
+  }
+
+  function bindPadButton(btn) {
+    const dir = btn.dataset.dir;
+    const down = (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      try { btn.setPointerCapture(ev.pointerId); } catch (_) {}
+      heldDirs.add(dir);
+      btn.classList.add('held');
+      syncTouchMoveFromPad();
+      // immediate step feedback on tap
+      if (state === 'play' && moveCooldown <= 0) {
+        const v = DIR_VEC[dir];
+        if (v) {
+          tryStep(v.x, v.y);
+          moveCooldown = 0.16;
+        }
+      }
+    };
+    const up = (ev) => {
+      ev.preventDefault();
+      heldDirs.delete(dir);
+      btn.classList.remove('held');
+      syncTouchMoveFromPad();
+    };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('lostpointercapture', () => {
+      heldDirs.delete(dir);
+      btn.classList.remove('held');
+      syncTouchMoveFromPad();
+    });
+    // Prevent generating synthetic mouse clicks that might confuse UI
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  document.querySelectorAll('#dpad .pad-btn').forEach(bindPadButton);
+
+  const quickCast = document.getElementById('quickCast');
+  function quickDown(ev) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    try { quickCast.setPointerCapture(ev.pointerId); } catch (_) {}
+    quickCast.classList.add('held');
+    if (state === 'play') useFirst();
+    else if (state === 'title' || state === 'win' || state === 'lose') resetGame();
+  }
+  function quickUp(ev) {
+    ev.preventDefault();
+    quickCast.classList.remove('held');
+  }
+  quickCast.addEventListener('pointerdown', quickDown);
+  quickCast.addEventListener('pointerup', quickUp);
+  quickCast.addEventListener('pointercancel', quickUp);
+  quickCast.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Swipe-to-step on the playfield (canvas)
+  const SWIPE_MIN = 28;
+  canvas.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    // ignore if starting on overlay controls (they stopPropagation)
+    swipeStart = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+  });
+  canvas.addEventListener('pointerup', (ev) => {
+    if (!swipeStart || swipeStart.id !== ev.pointerId) return;
+    const dx = ev.clientX - swipeStart.x;
+    const dy = ev.clientY - swipeStart.y;
+    swipeStart = null;
+    if (state !== 'play') return;
+    if (Math.hypot(dx, dy) < SWIPE_MIN) return;
+    let sx = 0, sy = 0;
+    if (Math.abs(dx) > Math.abs(dy)) sx = dx > 0 ? 1 : -1;
+    else sy = dy > 0 ? 1 : -1;
+    tryStep(sx, sy);
+    moveCooldown = 0.16;
+  });
+  canvas.addEventListener('pointercancel', () => { swipeStart = null; });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Stop browser gestures from scrolling/zooming the page during play
+  document.getElementById('stage-box').addEventListener('touchmove', (e) => {
+    e.preventDefault();
+  }, { passive: false });
+
+  function update(dt) {
+    animT += dt;
+    if (toastTimer > 0) {
+      toastTimer -= dt;
+      if (toastTimer <= 0) toastEl.classList.remove('show');
+    }
+    if (state !== 'play') return;
+
+    refreshLeft -= dt;
+    if (refreshLeft <= 0) refreshPowers();
+
+    if (invuln > 0) invuln -= dt;
+    if (player.hurtFlash > 0) player.hurtFlash -= dt;
+    if (player.shield > 0) player.shield -= dt;
+
+    // continuous hold → discrete steps
+    moveCooldown -= dt;
+    let mx = 0, my = 0;
+    if (keys['ArrowLeft'] || keys['a'] || keys['A'] || touchMove.x < 0) mx -= 1;
+    if (keys['ArrowRight'] || keys['d'] || keys['D'] || touchMove.x > 0) mx += 1;
+    if (keys['ArrowUp'] || keys['w'] || keys['W'] || touchMove.y < 0) my -= 1;
+    if (keys['ArrowDown'] || keys['s'] || keys['S'] || touchMove.y > 0) my += 1;
+
+    if (player.dash > 0) {
+      const dashSpd = 520;
+      player.x += player.dashDir.x * dashSpd * dt;
+      player.y += player.dashDir.y * dashSpd * dt;
+      player.dash -= dt;
+      particles.push({
+        x: player.x, y: player.y, vx: 0, vy: 0,
+        life: 0.25, max: 0.25, color: '#b8f2e6', size: 10,
+      });
+      for (let i = 0; i < monsters.length; i++) {
+        const m = monsters[i];
+        if (!m.alive) continue;
+        const dx = m.x - player.x, dy = m.y - player.y;
+        const hr = player.r + m.r + 6;
+        if (dx * dx + dy * dy < hr * hr) damageMonster(m, 2);
+      }
+    } else if (mx !== 0 || my !== 0) {
+      if (moveCooldown <= 0) {
+        tryStep(mx, my);
+        moveCooldown = 0.16; // step cadence
+      }
+    } else {
+      moveCooldown = 0;
+    }
+
+    // monsters + zombies AI — only within AI_RANGE of player (11k-entity perf)
+    const px = player.x, py = player.y;
+    for (let i = 0; i < monsters.length; i++) {
+      const m = monsters[i];
+      if (!m.alive) continue;
+      const mdx = px - m.x, mdy = py - m.y;
+      const d2 = mdx * mdx + mdy * mdy;
+      if (d2 > AI_RANGE2) continue;
+      if (m.flash > 0) m.flash -= dt;
+      if (m.frozen > 0) {
+        m.frozen -= dt;
+        continue;
+      }
+      m.wobble += dt * (m.isZombie ? 2.2 : 3);
+      const d = Math.sqrt(d2) || 1;
+      let spd = m.speed;
+      if (m.isBoss) spd *= (m.hp < m.maxHp * 0.4 ? 1.35 : 1);
+      let ox = mdx / d, oy = mdy / d;
+      if (m.kind === 'bat') {
+        ox += Math.cos(m.wobble) * 0.4;
+        oy += Math.sin(m.wobble) * 0.4;
+        const ol = Math.hypot(ox, oy) || 1;
+        ox /= ol; oy /= ol;
+      } else if (m.isZombie) {
+        // shambling wobble — still chases, slower than bats
+        ox += Math.cos(m.wobble * 0.7) * 0.15;
+        oy += Math.sin(m.wobble * 0.7) * 0.15;
+        const ol = Math.hypot(ox, oy) || 1;
+        ox /= ol; oy /= ol;
+      }
+      m.x += ox * spd * dt;
+      m.y += oy * spd * dt;
+
+      const hitR = player.r + m.r - 2;
+      if (d2 < hitR * hitR) {
+        hurtPlayer(m.dmg);
+      }
+    }
+
+    // Orbiting knives — only test entities near player (orbit radius margin)
+    const spin = 2.6 + Math.min(knives.length, 48) * 0.05;
+    const nearKnives = [];
+    for (let i = 0; i < monsters.length; i++) {
+      const m = monsters[i];
+      if (!m.alive) continue;
+      const dx = m.x - px, dy = m.y - py;
+      if (dx * dx + dy * dy <= KNIFE_CHECK_R2) nearKnives.push(m);
+    }
+    for (const k of knives) {
+      k.ang += spin * dt;
+      if (k.cool > 0) k.cool -= dt;
+      const kp = knifePos(k);
+      for (let ni = 0; ni < nearKnives.length; ni++) {
+        const m = nearKnives[ni];
+        if (!m.alive || k.cool > 0) continue;
+        const kx = m.x - kp.x, ky = m.y - kp.y;
+        const hr = m.r + KNIFE_HIT_R;
+        if (kx * kx + ky * ky < hr * hr) {
+          damageMonster(m, KNIFE_DMG);
+          k.cool = 0.28;
+          particles.push({
+            x: kp.x, y: kp.y, vx: rnd(-40, 40), vy: rnd(-40, 40),
+            life: 0.25, max: 0.25, color: '#dfe6e9', size: 4,
+          });
+          break;
+        }
+      }
+    }
+
+    // projectiles
+    for (const pr of projectiles) {
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+      pr.life -= dt;
+      particles.push({
+        x: pr.x, y: pr.y, vx: rnd(-10, 10), vy: rnd(-10, 10),
+        life: 0.2, max: 0.2, color: pr.color, size: 4,
+      });
+      for (let i = 0; i < monsters.length; i++) {
+        const m = monsters[i];
+        if (!m.alive) continue;
+        const dx = m.x - pr.x, dy = m.y - pr.y;
+        // skip far entities cheaply
+        if (dx > 80 || dx < -80 || dy > 80 || dy < -80) continue;
+        const hr = m.r + pr.r;
+        if (dx * dx + dy * dy < hr * hr) {
+          damageMonster(m, pr.dmg);
+          if (pr.kind === 'fire') m.frozen = 0; // thaw
+          pr.life = 0;
+          break;
+        }
+      }
+      if (player && Math.hypot(pr.x - player.x, pr.y - player.y) > 1400) pr.life = 0;
+    }
+    projectiles = projectiles.filter(p => p.life > 0);
+
+    for (const e of effects) e.life -= dt;
+    effects = effects.filter(e => e.life > 0);
+
+    for (const p of particles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      p.vx *= 0.96; p.vy *= 0.96;
+    }
+    particles = particles.filter(p => p.life > 0);
+
+    // camera (canvas CSS px / VIEW_SCALE = visible world units)
+    syncCamera();
+
+    updateHud();
+  }
+
+  function viewSize() {
+    return {
+      w: canvas.width / VIEW_SCALE,
+      h: canvas.height / VIEW_SCALE,
+    };
+  }
+
+  function syncCamera() {
+    if (!player) return;
+    const { w: vw, h: vh } = viewSize();
+    camera.x = player.x - vw / 2;
+    camera.y = player.y - vh / 2;
+  }
+
+  function draw() {
+    // resize backing store to CSS size for crispness
+    const box = canvas.parentElement.getBoundingClientRect();
+    const w = Math.max(320, Math.floor(box.width));
+    const h = Math.max(240, Math.floor(box.height));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+
+    // Keep camera in sync after resize (update may have used old size)
+    if (state === 'play' && player) syncCamera();
+    // Title / idle: peek at origin of the infinite field
+    if (!player) {
+      const { w: vw, h: vh } = viewSize();
+      camera.x = -vw / 2;
+      camera.y = -vh / 2;
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const { w: vw, h: vh } = viewSize();
+
+    // ground — scale world units up so entities are kid-readable
+    ctx.save();
+    ctx.scale(VIEW_SCALE, VIEW_SCALE);
+    ctx.translate(-camera.x, -camera.y);
+
+    // Infinite checker grass — tiles generate with the camera
+    const gx0 = Math.floor(camera.x / TILE) * TILE;
+    const gy0 = Math.floor(camera.y / TILE) * TILE;
+    for (let y = gy0; y < camera.y + vh + TILE; y += TILE) {
+      for (let x = gx0; x < camera.x + vw + TILE; x += TILE) {
+        const tx = Math.floor(x / TILE);
+        const ty = Math.floor(y / TILE);
+        const c = (tx + ty) & 1;
+        ctx.fillStyle = c ? '#2d6a4f' : '#40916c';
+        ctx.fillRect(x, y, TILE, TILE);
+      }
+    }
+    const tx0 = Math.floor(camera.x / TILE) - 1;
+    const ty0 = Math.floor(camera.y / TILE) - 1;
+    const tx1 = Math.floor((camera.x + vw) / TILE) + 1;
+    const ty1 = Math.floor((camera.y + vh) / TILE) + 1;
+    for (let ty = ty0; ty <= ty1; ty++) {
+      for (let tx = tx0; tx <= tx1; tx++) {
+        const h = hash2(tx, ty);
+        if (h > 0.62) {
+          const gx = tx * TILE + hash2(tx * 3, ty) * TILE;
+          const gy = ty * TILE + hash2(ty * 5, tx) * TILE;
+          ctx.fillStyle = h > 0.82 ? '#3d8b5a' : '#2f6f48';
+          ctx.beginPath();
+          ctx.arc(gx, gy, 3 + (h - 0.62) * 10, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (h < 0.035) {
+          ctx.globalAlpha = 0.4;
+          ctx.fillStyle = ((tx + ty) & 1) ? '#ffb4d9' : '#fff3b0';
+          ctx.beginPath();
+          ctx.arc(tx * TILE + 12 + h * 80, ty * TILE + 10 + hash2(ty, tx) * 80, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    // effects under entities (arrays always defined; skip sprites until game starts)
+    for (const e of effects) {
+      if (e.type === 'ring') {
+        const t = 1 - e.life / 0.5;
+        const rr = e.r + (e.maxR - e.r) * Math.min(1, (0.5 - Math.max(0, 0.5 - e.life) * 2));
+        // better: expand based on remaining
+        const progress = 1 - Math.max(0, e.life);
+        // use inverse life normalized roughly
+        const radius = e.maxR * (1 - e.life / (e.life + 0.01 > 0 ? (e.maxR > 100 ? 0.5 : 0.35) : 1));
+        const r2 = e.r + (e.maxR - e.r) * (1 - Math.max(0, Math.min(1, e.life / 0.5)));
+        ctx.strokeStyle = e.color;
+        ctx.globalAlpha = Math.max(0, e.life * 2);
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, r2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      } else if (e.type === 'bolt') {
+        ctx.strokeStyle = '#ffe66d';
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = Math.max(0, e.life * 4);
+        ctx.beginPath();
+        ctx.moveTo(e.x1, e.y1);
+        const mx = (e.x1 + e.x2) / 2 + rnd(-8, 8);
+        const my = (e.y1 + e.y2) / 2 + rnd(-8, 8);
+        ctx.lineTo(mx, my);
+        ctx.lineTo(e.x2, e.y2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // monsters / projectiles / player only once a run has started
+    if (player) {
+      for (let i = 0; i < monsters.length; i++) {
+        const m = monsters[i];
+        if (!m.alive) continue;
+        const dx = m.x - player.x, dy = m.y - player.y;
+        if (dx * dx + dy * dy > DRAW_RANGE2) continue;
+        drawMonster(m);
+      }
+
+      for (const pr of projectiles) {
+        ctx.fillStyle = pr.color;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff3';
+        ctx.beginPath();
+        ctx.arc(pr.x - 2, pr.y - 2, pr.r * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawPlayer();
+      drawKnives();
+
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.max);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (p.life / p.max), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // minimap (screen space)
+    ctx.restore();
+    if (player && (state === 'play' || state === 'win' || state === 'lose')) {
+      drawMinimap();
+    }
+
+    // edge tip — screen space, kid-readable
+    if (state === 'play' && stepCount === 0) {
+      const bw = Math.min(canvas.width - 24, 360), bh = 40;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(canvas.width / 2 - bw / 2, 16, bw, bh);
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(canvas.width / 2 - bw / 2, 16, bw, bh);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tip = (window.matchMedia('(hover: none), (pointer: coarse), (max-width: 820px)').matches)
+        ? '点左下方向键或滑动，走路增加飞刀！'
+        : '用方向键走路，飞刀会越来越多！';
+      ctx.fillText(tip, canvas.width / 2, 16 + bh / 2);
+      ctx.textBaseline = 'alphabetic';
+    }
+  }
+
+  function drawKnives() {
+    if (!player || !knives.length) return;
+    for (const k of knives) {
+      const kp = knifePos(k);
+      const ang = k.ang + Math.PI / 2;
+      ctx.save();
+      ctx.translate(kp.x, kp.y);
+      ctx.rotate(ang);
+      // blade
+      ctx.fillStyle = '#dfe6e9';
+      ctx.beginPath();
+      ctx.moveTo(0, -12);
+      ctx.lineTo(4, 2);
+      ctx.lineTo(0, 10);
+      ctx.lineTo(-4, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#636e72';
+      ctx.fillRect(-2, 6, 4, 6);
+      ctx.fillStyle = '#fdcb6e';
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawPlayer() {
+    const blink = invuln > 0 && Math.floor(animT * 12) % 2 === 0;
+    if (blink) ctx.globalAlpha = 0.45;
+
+    if (player.shield > 0) {
+      ctx.strokeStyle = '#c77dff';
+      ctx.lineWidth = 4;
+      ctx.globalAlpha = 0.55 + Math.sin(animT * 8) * 0.2;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.r + 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = blink ? 0.45 : 1;
+    }
+
+    // body
+    ctx.fillStyle = player.hurtFlash > 0 ? '#ff7675' : '#74b9ff';
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+    ctx.fill();
+    // face
+    ctx.fillStyle = '#fff';
+    const ex = facing.x * 5, ey = facing.y * 5;
+    ctx.beginPath();
+    ctx.arc(player.x - 5 + ex * 0.3, player.y - 4 + ey * 0.3, 3.5, 0, Math.PI * 2);
+    ctx.arc(player.x + 5 + ex * 0.3, player.y - 4 + ey * 0.3, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2d3436';
+    ctx.beginPath();
+    ctx.arc(player.x - 5 + ex * 0.5, player.y - 4 + ey * 0.5, 1.6, 0, Math.PI * 2);
+    ctx.arc(player.x + 5 + ex * 0.5, player.y - 4 + ey * 0.5, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    // smile
+    ctx.strokeStyle = '#2d3436';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(player.x + ex * 0.2, player.y + 4, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    // cape direction marker
+    ctx.fillStyle = '#fdcb6e';
+    ctx.beginPath();
+    ctx.moveTo(player.x + facing.x * (player.r + 4), player.y + facing.y * (player.r + 4));
+    ctx.lineTo(player.x + facing.x * 6 - facing.y * 6, player.y + facing.y * 6 + facing.x * 6);
+    ctx.lineTo(player.x + facing.x * 6 + facing.y * 6, player.y + facing.y * 6 - facing.x * 6);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.globalAlpha = 1;
+  }
+
+  function drawMonster(m) {
+    const bounce = Math.sin(m.wobble * (m.kind === 'bat' ? 2 : 1)) * 3;
+    const y = m.y + (m.frozen > 0 ? 0 : bounce);
+    if (m.flash > 0) ctx.globalAlpha = 0.5 + Math.random() * 0.5;
+
+    if (m.isBoss) {
+      // crown
+      ctx.fillStyle = '#fdcb6e';
+      ctx.beginPath();
+      ctx.moveTo(m.x - 18, m.y - m.r - 4);
+      ctx.lineTo(m.x - 12, m.y - m.r - 18);
+      ctx.lineTo(m.x - 4, m.y - m.r - 8);
+      ctx.lineTo(m.x, m.y - m.r - 22);
+      ctx.lineTo(m.x + 4, m.y - m.r - 8);
+      ctx.lineTo(m.x + 12, m.y - m.r - 18);
+      ctx.lineTo(m.x + 18, m.y - m.r - 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.fillStyle = m.frozen > 0 ? '#81ecec' : m.color;
+    ctx.beginPath();
+    if (m.kind === 'golem' || m.isBoss) {
+      roundRect(m.x - m.r, y - m.r, m.r * 2, m.r * 2, 8);
+      ctx.fill();
+    } else if (m.kind === 'bat') {
+      ctx.ellipse(m.x, y, m.r * 1.4, m.r * 0.9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // wings
+      ctx.beginPath();
+      ctx.ellipse(m.x - m.r - 4, y, 10, 6, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(m.x + m.r + 4, y, 10, 6, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (m.isZombie) {
+      // undead: tall-ish body + ragged head
+      roundRect(m.x - m.r * 0.75, y - m.r * 0.85, m.r * 1.5, m.r * 1.7, 6);
+      ctx.fill();
+      ctx.fillStyle = m.frozen > 0 ? '#81ecec' : (m.color === '#8d9b8c' ? '#6f7b6e' : '#58a03a');
+      ctx.beginPath();
+      ctx.arc(m.x, y - m.r * 0.55, m.r * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      // torn arm stubs
+      ctx.fillStyle = m.frozen > 0 ? '#81ecec' : m.color;
+      ctx.fillRect(m.x - m.r - 2, y - 2, 8, 4);
+      ctx.fillRect(m.x + m.r - 6, y + 2, 8, 4);
+    } else {
+      ctx.arc(m.x, y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // eyes (zombies: hollow / reddish)
+    if (m.isZombie) {
+      ctx.fillStyle = '#2d3436';
+      ctx.beginPath();
+      ctx.arc(m.x - m.r * 0.28, y - m.r * 0.6, 3.2, 0, Math.PI * 2);
+      ctx.arc(m.x + m.r * 0.28, y - m.r * 0.6, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff7675';
+      ctx.beginPath();
+      ctx.arc(m.x - m.r * 0.28, y - m.r * 0.6, 1.4, 0, Math.PI * 2);
+      ctx.arc(m.x + m.r * 0.28, y - m.r * 0.6, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#2d3436';
+      ctx.beginPath();
+      ctx.arc(m.x - m.r * 0.35, y - 2, 3, 0, Math.PI * 2);
+      ctx.arc(m.x + m.r * 0.35, y - 2, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(m.x - m.r * 0.35 + 1, y - 3, 1.2, 0, Math.PI * 2);
+      ctx.arc(m.x + m.r * 0.35 + 1, y - 3, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // HP bar
+    const bw = m.r * 2;
+    const bh = 5;
+    const bx = m.x - bw / 2;
+    const by = y - m.r - (m.isBoss ? 28 : 12);
+    ctx.fillStyle = '#2d3436';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = m.isBoss ? '#e17055' : (m.isZombie ? '#a3cb38' : '#55efc4');
+    ctx.fillRect(bx, by, bw * clamp(m.hp / m.maxHp, 0, 1), bh);
+
+    if (m.frozen > 0) {
+      ctx.strokeStyle = '#74b9ff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(m.x - m.r - 2, y - m.r - 2, m.r * 2 + 4, m.r * 2 + 4);
+    }
+
+    if (m.isBoss) {
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('大魔王', m.x, by - 4);
+    }
+
+    ctx.globalAlpha = 1;
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawMinimap() {
+    // Local radar (infinite world has no global bounds)
+    const mw = 120, mh = 90, pad = 10;
+    const mx = canvas.width - mw - pad;
+    const my = pad;
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
+    ctx.fillStyle = 'rgba(45,106,79,0.9)';
+    ctx.fillRect(mx, my, mw, mh);
+    const range = MINIMAP_RANGE;
+    const cx = mx + mw / 2;
+    const cy = my + mh / 2;
+    let mmDots = 0;
+    const MM_DOT_CAP = 400; // radar performance with 11k entities
+    for (let i = 0; i < monsters.length; i++) {
+      const m = monsters[i];
+      if (!m.alive) continue;
+      const dx = m.x - player.x;
+      const dy = m.y - player.y;
+      if (Math.abs(dx) > range || Math.abs(dy) > range) continue;
+      if (!m.isBoss && mmDots >= MM_DOT_CAP) continue;
+      mmDots++;
+      const px = cx + (dx / range) * (mw / 2);
+      const py = cy + (dy / range) * (mh / 2);
+      ctx.fillStyle = m.isBoss ? '#e17055' : (m.isZombie ? '#6ab04c' : '#ff7675');
+      const s = m.isBoss ? 5 : 2;
+      ctx.fillRect(px - s / 2, py - s / 2, s, s);
+    }
+    ctx.fillStyle = '#74b9ff';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+    ctx.fill();
+    const { w: vw, h: vh } = viewSize();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(
+      cx - (vw / 2 / range) * (mw / 2),
+      cy - (vh / 2 / range) * (mh / 2),
+      (vw / range) * (mw / 2),
+      (vh / range) * (mh / 2)
+    );
+  }
+
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    let dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    dt = Math.min(dt, 0.05);
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // input
+  window.addEventListener('keydown', (e) => {
+    keys[e.key] = true;
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+    if (state === 'title' && (e.key === 'Enter' || e.key === ' ')) {
+      resetGame();
+      return;
+    }
+    if (state === 'play') {
+      if (e.key === ' ' ) { e.preventDefault(); useFirst(); }
+      if (e.key >= '1' && e.key <= '5') useSlot(Number(e.key) - 1);
+    }
+    if ((state === 'win' || state === 'lose') && (e.key === 'Enter' || e.key === ' ')) resetGame();
+  });
+  window.addEventListener('keyup', (e) => { keys[e.key] = false; });
+
+  document.getElementById('startBtn').addEventListener('click', resetGame);
+
+  // initial empty slots UI + decorative grass behind the title overlay
+  slots = Array(MAX_SLOTS).fill(null);
+  renderSlots();
+  makeGrass();
+  function startLoop() {
+    if (rafStarted) return;
+    rafStarted = true;
+    requestAnimationFrame(loop);
+  }
+  startLoop();
+})();
+</script>
+</body>
+</html>
